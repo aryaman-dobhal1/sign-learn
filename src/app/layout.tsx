@@ -30,7 +30,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <Toaster
           theme="dark"
-          position="bottom-center"
+          position="bottom-right"
+          mobileOffset={{ bottom: 96 }}
           toastOptions={{
             style: { background: "var(--ink-2)", border: "1px solid var(--line-strong)", color: "var(--text)", fontFamily: "var(--font-sans)" },
           }}

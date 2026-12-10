@@ -119,7 +119,7 @@ export function AlphabetGrid() {
               <li key={s.id}>
                 <Link
                   href={`/alphabet/${signSlug(s.id)}`}
-                  className="group relative flex flex-col items-center rounded-2xl border border-line bg-ink-1/60 p-3 pb-4 transition-[border-color,background-color] hover:border-violet/50 hover:bg-ink-2/70"
+                  className="spotlight group flex flex-col items-center rounded-2xl border border-line bg-ink-1/60 p-3 pb-4 transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-ink-2/70"
                 >
                   <HandFigure pose={refs?.references[s.id]?.image ?? null} compact animate={false} className="w-full max-w-28 opacity-80 transition-opacity group-hover:opacity-100" />
                   <span className={cn("font-display font-medium", s.kind === "control" ? "text-lg" : "text-3xl")}>{s.kind === "control" ? s.name : s.glyph}</span>

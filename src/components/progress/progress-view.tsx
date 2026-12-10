@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/controls";
+import { StatStrip } from "@/components/ui/stat-strip";
 import { ACHIEVEMENTS } from "@/features/achievements/achievements";
 import { attemptsToCsv, clearAll, exportData, today } from "@/features/learning-analytics/db";
 import { activity, dayStreak, isLearned, letterStats, levelFor, needsWork, totalXp } from "@/features/learning-analytics/stats";
@@ -104,21 +105,16 @@ export function ProgressView() {
         </div>
       </header>
 
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {[
-          ["Letters learned", `${d.learned}/26`],
-          ["Accuracy", d.accuracy === null ? "–" : `${Math.round(d.accuracy * 100)}%`],
-          ["Signs practised", String(history.attempts.length)],
-          ["Day streak", String(d.streak)],
-          ["Level", `${d.level.level}`],
-          ["Words spelled", String(d.words)],
-        ].map(([k, v]) => (
-          <div key={k} className="surface px-4 py-3.5">
-            <dt className="text-xs text-faint">{k}</dt>
-            <dd className="num mt-1 font-display text-2xl">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <StatStrip
+        stats={[
+          { label: "Letters learned", value: `${d.learned}/26` },
+          { label: "Accuracy", value: d.accuracy === null ? "–" : `${Math.round(d.accuracy * 100)}%` },
+          { label: "Signs practised", value: history.attempts.length },
+          { label: "Day streak", value: d.streak },
+          { label: "Level", value: d.level.level },
+          { label: "Words spelled", value: d.words },
+        ]}
+      />
 
       <section className="surface p-6">
         <h2 className="font-medium">Last 30 days</h2>
@@ -145,7 +141,7 @@ export function ProgressView() {
             {ACHIEVEMENTS.map((a) => {
               const at = d.unlocked.get(a.id);
               return (
-                <li key={a.id} className={cn("flex items-center gap-3 rounded-xl border p-3", at ? "border-amber/30 bg-amber/[0.07]" : "border-line")}>
+                <li key={a.id} className={cn("flex items-center gap-3 rounded-xl border p-3", at ? "border-line-strong bg-ink-2/50" : "border-line")}>
                   {at ? <Award size={20} className="shrink-0 text-amber" /> : <Lock size={17} className="shrink-0 text-faint" />}
                   <div className="min-w-0 flex-1">
                     <p className={cn("text-sm font-medium", !at && "text-muted")}>{a.title}</p>

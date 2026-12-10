@@ -87,7 +87,7 @@ export default function Home() {
           <div className="mx-auto max-w-6xl px-5 py-24 lg:py-32">
             <h2 className="max-w-xl font-display text-4xl font-medium tracking-tight">Five ways to work on your signing.</h2>
             <div className="mt-14 grid gap-4 md:grid-cols-6">
-              <Link href="/live" className="group surface relative overflow-hidden p-7 transition-colors hover:border-violet/50 md:col-span-4 md:row-span-2 md:min-h-[26rem]">
+              <Link href="/live" className="spotlight group surface overflow-hidden p-7 md:col-span-4 md:row-span-2 md:min-h-[26rem]">
                 <div className="pointer-events-none absolute -right-20 -top-24 size-80 rounded-full bg-violet/25 blur-3xl transition-opacity group-hover:opacity-80" aria-hidden="true" />
                 <Camera size={22} className="text-cyan" />
                 <h3 className="mt-5 font-display text-3xl font-medium">Live recognition</h3>
@@ -96,22 +96,22 @@ export default function Home() {
                 </p>
                 <p className="mt-8 text-sm text-cyan">Open Live recognition</p>
               </Link>
-              <Link href="/spell" className="surface p-6 transition-colors hover:border-violet/50 md:col-span-2">
+              <Link href="/spell" className="spotlight surface p-6 md:col-span-2">
                 <Keyboard size={20} className="text-cyan" />
                 <h3 className="mt-4 text-lg font-medium">Fingerspelling</h3>
                 <p className="mt-1.5 text-sm text-muted">Spell words letter by letter into a text box you can copy. Hold a sign to type it.</p>
               </Link>
-              <Link href="/practice" className="surface p-6 transition-colors hover:border-violet/50 md:col-span-2">
+              <Link href="/practice" className="spotlight surface p-6 md:col-span-2">
                 <Target size={20} className="text-cyan" />
                 <h3 className="mt-4 text-lg font-medium">Practice studio</h3>
                 <p className="mt-1.5 text-sm text-muted">Eight session types, from first letters to a sixty-second sprint, with streaks and XP.</p>
               </Link>
-              <Link href="/alphabet" className="surface p-6 transition-colors hover:border-violet/50 md:col-span-3">
+              <Link href="/alphabet" className="spotlight surface p-6 md:col-span-3">
                 <Grid3x3 size={20} className="text-cyan" />
                 <h3 className="mt-4 text-lg font-medium">Alphabet explorer</h3>
                 <p className="mt-1.5 text-sm text-muted">Every letter as a 3D hand you can rotate, built from real landmark data, with the mistakes people make most.</p>
               </Link>
-              <Link href="/progress" className="surface p-6 transition-colors hover:border-violet/50 md:col-span-3">
+              <Link href="/progress" className="spotlight surface p-6 md:col-span-3">
                 <ChartNoAxesColumn size={20} className="text-cyan" />
                 <h3 className="mt-4 text-lg font-medium">Learning analytics</h3>
                 <p className="mt-1.5 text-sm text-muted">Accuracy per letter, daily activity and weak spots, based on how you actually did. Export it any time.</p>

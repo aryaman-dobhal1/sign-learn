@@ -62,11 +62,12 @@ export function LetterDetail({ id }: { id: string }) {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <section aria-label="Hand shape viewer" className="surface relative overflow-hidden">
-          <div className="absolute left-5 top-4 z-10">
+          <div className="relative z-10 flex items-start justify-between gap-3 px-5 pt-4 sm:pointer-events-none sm:absolute sm:inset-x-0 sm:top-0 sm:pl-5 sm:pr-4">
+          <div className="sm:pointer-events-auto">
             <h1 className={cn("font-display font-medium leading-none tracking-tight", info.kind === "control" ? "text-5xl" : "text-8xl")}>{info.kind === "control" ? info.name : info.glyph}</h1>
             {info.motion && <p className="mt-2 rounded-full bg-amber/15 px-2.5 py-1 text-xs text-amber">Signed with motion</p>}
           </div>
-          <div role="tablist" aria-label="View" className="absolute right-4 top-4 z-10 flex rounded-full border border-line bg-ink-0/60 p-1 backdrop-blur">
+          <div role="tablist" aria-label="View" className="flex shrink-0 rounded-full sm:pointer-events-auto border border-line bg-ink-0/60 p-1 backdrop-blur">
             {(
               [
                 ["3d", "3D", Box],
@@ -83,6 +84,7 @@ export function LetterDetail({ id }: { id: string }) {
                 <Icon size={14} /> {label}
               </button>
             ))}
+          </div>
           </div>
 
           <div className="aspect-square w-full sm:aspect-[4/3]">

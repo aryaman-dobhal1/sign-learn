@@ -8,6 +8,7 @@ import { CameraStage } from "@/components/camera/camera-stage";
 import { Dial } from "@/components/recognition/readout";
 import { Button } from "@/components/ui/button";
 import { Range } from "@/components/ui/controls";
+import { StatStrip } from "@/components/ui/stat-strip";
 import { checkAchievements } from "@/features/achievements/achievements";
 import type { FrameResult } from "@/features/computer-vision/engine";
 import { applySign, countWords, edit, EMPTY_SPELL, lettersPerMinute, type SpellState, undo } from "@/features/fingerspelling/text";
@@ -159,7 +160,7 @@ export function SpellStudio() {
       </div>
 
       <section className="flex min-w-0 flex-col gap-4" aria-label="Spelled text">
-        <div className="surface relative flex min-h-64 flex-col p-6 lg:mt-[4.6rem]">
+        <div className="surface-strong relative flex min-h-64 flex-col p-6 lg:mt-[4.6rem]">
           <div className="flex-1 font-display text-3xl font-normal leading-snug tracking-wide break-words sm:text-4xl" aria-live="polite">
             {state.text.length === 0 && <span className="text-faint">Your words appear here</span>}
             {state.text.split("").map((ch, i) => (
@@ -212,19 +213,14 @@ export function SpellStudio() {
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            ["Letters", String(letters)],
-            ["Words", String(countWords(state.text))],
-            ["Letters / min", activeMs > 5000 ? lettersPerMinute(letters, activeMs).toFixed(0) : "–"],
-            ["Agreement", reading.label ? `${Math.round(reading.score * 100)}%` : "–"],
-          ].map(([k, v]) => (
-            <div key={k} className="surface px-4 py-3">
-              <dt className="text-xs text-faint">{k}</dt>
-              <dd className="num mt-1 font-display text-2xl">{v}</dd>
-            </div>
-          ))}
-        </dl>
+        <StatStrip
+          stats={[
+            { label: "Letters", value: letters },
+            { label: "Words", value: countWords(state.text) },
+            { label: "Letters per minute", value: activeMs > 5000 ? lettersPerMinute(letters, activeMs).toFixed(0) : "–" },
+            { label: "Tree agreement", value: reading.label ? `${Math.round(reading.score * 100)}%` : "–" },
+          ]}
+        />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="surface p-5">

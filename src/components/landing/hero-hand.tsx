@@ -32,6 +32,21 @@ export function HeroHand() {
   return (
     <div className="relative aspect-square w-full">
       <div className="absolute inset-[8%] rounded-full bg-[radial-gradient(closest-side,rgb(124_92_255/0.28),rgb(63_224_240/0.06)_60%,transparent)] blur-2xl" aria-hidden="true" />
+      {/* The letter being signed, as a vast outline behind the hand. */}
+      <AnimatePresence initial={false}>
+        <motion.span
+          key={`ghost-${letter}`}
+          initial={{ opacity: 0, scale: 0.92 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 1.06 }}
+          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-none absolute inset-0 grid select-none place-items-center font-display text-[min(68vw,30rem)] font-medium leading-none text-transparent lg:text-[min(34vw,30rem)]"
+          style={{ WebkitTextStroke: "1px rgb(169 216 255 / 0.13)" }}
+          aria-hidden="true"
+        >
+          {letter}
+        </motion.span>
+      </AnimatePresence>
       <HandScene pose={pose} ambient pulseKey={i === 3 ? 1 + i : 0} className="absolute inset-0" label={`A 3D hand fingerspelling ${WORD}, built from real hand landmark data`} />
       <div className="absolute inset-x-0 bottom-[4%] flex flex-col items-center gap-3" aria-hidden="true">
         <div className="flex gap-1.5">

@@ -11,6 +11,20 @@ export function MotionPreference() {
     if (motion === "reduce") document.documentElement.dataset.motion = "reduce";
     else delete document.documentElement.dataset.motion;
   }, [motion]);
+
+  // One listener drives the cursor spotlight on every ".spotlight" surface.
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const el = (e.target as Element | null)?.closest?.<HTMLElement>(".spotlight");
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      el.style.setProperty("--my", `${e.clientY - r.top}px`);
+    };
+    document.addEventListener("pointermove", onMove, { passive: true });
+    return () => document.removeEventListener("pointermove", onMove);
+  }, []);
   return null;
 }
 

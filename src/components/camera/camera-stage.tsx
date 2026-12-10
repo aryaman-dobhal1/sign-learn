@@ -7,14 +7,15 @@ import { useFrame } from "@/hooks/use-vision";
 import { cn } from "@/lib/cn";
 import { useSettings } from "@/stores/settings";
 import { Button, IconButton } from "../ui/button";
-import { drawHand } from "./draw-hand";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { drawHandPoints, project } from "./draw-hand";
 
 interface Props {
   engine: VisionEngine;
   snapshot: EngineSnapshot;
   /** Overlays shown on top of the running camera (readouts, targets). */
   children?: ReactNode;
-  /** Optional colour for the bones, e.g. emerald when a sign is accepted. */
+  /** Set to a value to flash the skeleton emerald (e.g. when a sign is accepted). */
   accentRef?: React.RefObject<string | null>;
   className?: string;
   startLabel?: string;
@@ -28,6 +29,9 @@ export function CameraStage({ engine, snapshot, children, accentRef, className, 
   const cameraId = useSettings((s) => s.cameraId);
   const setSettings = useSettings((s) => s.set);
   const [fullscreen, setFullscreen] = useState(false);
+  const reduced = useReducedMotion();
+  // Latest detection; the render loop eases the drawn hand towards it.
+  const target = useRef<Float32Array | null>(null);
 
   useEffect(() => {
     engine.attach(video.current);
@@ -54,30 +58,64 @@ export function CameraStage({ engine, snapshot, children, accentRef, className, 
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
-  const draw = useCallback(
-    (frame: FrameResult) => {
-      const c = canvas.current;
-      const v = video.current;
-      const ctx = c?.getContext("2d");
-      if (!c || !v || !ctx) return;
+  // Detection runs at camera rate; drawing runs at display rate.
+  const onFrame = useCallback((frame: FrameResult) => {
+    if (frame.landmarks) {
+      target.current ??= new Float32Array(63);
+      target.current.set(Array.from(frame.landmarks).slice(0, 63));
+    } else target.current = null;
+  }, []);
+  useFrame(onFrame);
+
+  const running = snapshot.status === "running" || snapshot.status === "paused";
+  useEffect(() => {
+    const c = canvas.current;
+    const v = video.current;
+    const ctx = c?.getContext("2d");
+    if (!running || !c || !v || !ctx) {
+      if (c && ctx) ctx.clearRect(0, 0, c.width, c.height);
+      return;
+    }
+    const shown = new Float32Array(63);
+    let has = false;
+    let alpha = 0;
+    let flash = 0;
+    let last = performance.now();
+    let raf = 0;
+    const pts: [number, number][] = Array.from({ length: 21 }, () => [0, 0]);
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const goal = target.current;
+      // Ease towards the newest landmarks (about 35 ms to close most of the gap).
+      const k = reduced ? 1 : 1 - Math.exp(-dt * 30);
+      if (goal) {
+        if (!has) shown.set(goal);
+        else for (let i = 0; i < 63; i++) shown[i] += (goal[i] - shown[i]) * k;
+        has = true;
+      }
+      alpha += ((goal ? 1 : 0) - alpha) * (reduced ? 1 : 1 - Math.exp(-dt * 14));
+      flash += ((accentRef?.current ? 1 : 0) - flash) * (reduced ? 1 : 1 - Math.exp(-dt * 18));
       const dpr = c.width / (c.clientWidth || 1);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, c.width, c.height);
-      if (!frame.landmarks || !v.videoWidth) return;
+      if (!has || alpha < 0.02 || !v.videoWidth) {
+        if (!goal) has = alpha >= 0.02 && has;
+        return;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawHand(ctx, frame.landmarks, { width: c.clientWidth, height: c.clientHeight, videoWidth: v.videoWidth, videoHeight: v.videoHeight }, {
-        time: frame.time,
-        accent: accentRef?.current ?? undefined,
-      });
-    },
-    [accentRef],
-  );
-  useFrame(draw);
-
-  // Clear the overlay when not running.
-  useEffect(() => {
-    if (snapshot.status !== "running") canvas.current?.getContext("2d")?.clearRect(0, 0, canvas.current.width, canvas.current.height);
-  }, [snapshot.status]);
+      const map = project({ width: c.clientWidth, height: c.clientHeight, videoWidth: v.videoWidth, videoHeight: v.videoHeight });
+      for (let i = 0; i < 21; i++) {
+        const [x, y] = map(shown[i * 3], shown[i * 3 + 1]);
+        pts[i][0] = x;
+        pts[i][1] = y;
+      }
+      drawHandPoints(ctx, pts, { time: now, alpha, flash, still: reduced });
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [running, reduced, accentRef]);
 
   const start = () => void engine.start(cameraId);
   const toggleFullscreen = () => {
@@ -85,12 +123,23 @@ export function CameraStage({ engine, snapshot, children, accentRef, className, 
     else void wrap.current?.requestFullscreen?.();
   };
 
-  const live = snapshot.status === "running" || snapshot.status === "paused";
+  const live = running;
+  const tracking = snapshot.status === "running" && snapshot.reading.hand;
+  // Match the stage to the camera's own shape, so nothing it tracks is cropped away.
+  const res = snapshot.resolution;
+  const aspect = live && res ? Math.min(16 / 9, Math.max(4 / 5, res.width / res.height)) : undefined;
 
   return (
     <div
       ref={wrap}
-      className={cn("grain relative isolate overflow-hidden rounded-[var(--radius-lg)] border border-line bg-ink-1", fullscreen && "rounded-none", className)}
+      className={cn(
+        "grain relative isolate overflow-hidden rounded-[var(--radius-lg)] border bg-ink-1 transition-[border-color,box-shadow] duration-500",
+        tracking ? "border-cyan/35 shadow-[0_0_0_1px_rgb(63_224_240/0.08),0_30px_80px_-30px_rgb(63_224_240/0.35)]" : "border-line shadow-[var(--shadow-lift)]",
+        fullscreen && "rounded-none",
+        className,
+      )}
+      // Keep the camera's shape but never taller than most of the screen.
+      style={aspect && !fullscreen ? { aspectRatio: String(aspect), maxWidth: `calc(72vh * ${aspect})`, marginInline: "auto" } : undefined}
       aria-label="Camera"
     >
       {/* Mirroring is display-only; MediaPipe always reads the raw frame. */}

@@ -10,6 +10,7 @@ import { HandFigure } from "@/components/hand-visualization/hand-figure";
 import { useReferences } from "@/components/hand-visualization/references";
 import { Dial } from "@/components/recognition/readout";
 import { Button } from "@/components/ui/button";
+import { StatStrip } from "@/components/ui/stat-strip";
 import { checkAchievements } from "@/features/achievements/achievements";
 import type { FrameResult } from "@/features/computer-vision/engine";
 import { type Attempt, db, today } from "@/features/learning-analytics/db";
@@ -79,7 +80,7 @@ function Setup({ onStart }: { onStart: (plan: Plan) => void }) {
               aria-checked={mode === m.id}
               onClick={() => setMode(m.id)}
               className={cn(
-                "group relative flex flex-col sm:min-h-36 rounded-2xl border p-4 text-left transition-colors",
+                "spotlight group flex flex-col rounded-2xl border p-4 text-left transition-colors sm:min-h-36",
                 mode === m.id ? "border-violet/70 bg-violet/10" : "border-line bg-ink-1/60 hover:border-line-strong hover:bg-ink-2/60",
               )}
             >
@@ -373,10 +374,11 @@ function Session({ plan, onExit, onFinish }: { plan: Plan; onExit: () => void; o
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
       <div className="min-w-0">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" onClick={onExit}>
             <ArrowLeft size={15} /> Sessions
           </Button>
+          <span aria-hidden="true" className="h-4 w-px bg-line" />
           <p className="text-sm text-muted">
             {MODES.find((m) => m.id === plan.mode)?.title} <span className="text-faint">/ {plan.difficulty}</span>
           </p>
@@ -390,7 +392,7 @@ function Session({ plan, onExit, onFinish }: { plan: Plan; onExit: () => void; o
       </div>
 
       <section className="flex min-w-0 flex-col gap-4 lg:pt-12" aria-label="Challenge">
-        <div className="surface relative overflow-hidden p-6">
+        <div className="surface-strong relative overflow-hidden p-6">
           {limit && (
             <div className="absolute inset-x-0 top-0 h-1 bg-line" aria-hidden="true">
               <div className={cn("h-full transition-[width] duration-200 ease-linear", left! < 2000 ? "bg-coral" : "bg-cyan")} style={{ width: `${(left! / limit) * 100}%` }} />
@@ -487,29 +489,13 @@ function Session({ plan, onExit, onFinish }: { plan: Plan; onExit: () => void; o
           )}
         </AnimatePresence>
 
-        <dl className="grid grid-cols-3 gap-3">
-          <div className="surface px-4 py-3">
-            <dt className="flex items-center gap-1.5 text-xs text-faint">
-              <Target size={13} /> Correct
-            </dt>
-            <dd className="num mt-1 font-display text-2xl">
-              {correctCount}
-              <span className="text-base text-faint">/{doneCount}</span>
-            </dd>
-          </div>
-          <div className="surface px-4 py-3">
-            <dt className="flex items-center gap-1.5 text-xs text-faint">
-              <Flame size={13} /> Streak
-            </dt>
-            <dd className={cn("num mt-1 font-display text-2xl", s.streak >= 5 && "text-amber")}>{s.streak}</dd>
-          </div>
-          <div className="surface px-4 py-3">
-            <dt className="flex items-center gap-1.5 text-xs text-faint">
-              <Sparkles size={13} /> XP
-            </dt>
-            <dd className="num mt-1 font-display text-2xl">{s.xp}</dd>
-          </div>
-        </dl>
+        <StatStrip
+          stats={[
+            { label: "Correct", icon: <Target size={13} />, value: <>{correctCount}<span className="text-base text-faint">/{doneCount}</span></> },
+            { label: "Streak", icon: <Flame size={13} />, value: s.streak, className: s.streak >= 5 ? "[&_dd]:text-amber" : "" },
+            { label: "XP", icon: <Sparkles size={13} />, value: s.xp },
+          ]}
+        />
 
         <div className="flex flex-wrap gap-2">
           {rules.reference === "hint" && !showRef && (
@@ -558,10 +544,10 @@ function SummaryView({ summary, onAgain, onDrill, onExit }: { summary: Summary; 
 
   return (
     <div className="mx-auto max-w-3xl">
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="surface relative overflow-hidden p-8">
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="surface-strong relative overflow-hidden p-8">
         <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-violet/20 blur-3xl" aria-hidden="true" />
         <p className="text-sm text-muted">Session complete</p>
-        <h1 className="mt-2 font-display text-4xl font-medium tracking-tight">{accuracy >= 0.9 ? "Beautifully signed." : accuracy >= 0.6 ? "Solid progress." : "Every attempt teaches your hands."}</h1>
+        <h1 className="mt-2 max-w-xl font-display text-3xl font-medium tracking-tight">{accuracy >= 0.9 ? "Beautifully signed." : accuracy >= 0.6 ? "Solid progress." : "Every attempt teaches your hands."}</h1>
         {newBest && (
           <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-amber/15 px-3 py-1 text-sm text-amber">
             <Trophy size={14} /> New personal best for this session type
@@ -569,20 +555,17 @@ function SummaryView({ summary, onAgain, onDrill, onExit }: { summary: Summary; 
         )}
         {summary.level.after > summary.level.before && <p className="mt-3 text-sm text-emerald">You reached level {summary.level.after}.</p>}
 
-        <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
-          {[
-            ["Correct", `${correct}/${results.length}`],
-            ["Accuracy", `${Math.round(accuracy * 100)}%`],
-            ["Avg. time", avg ? `${(avg / 1000).toFixed(1)} s` : "–"],
-            ["Best streak", String(bestStreak)],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-xs text-faint">{k}</dt>
-              <dd className="num mt-1 font-display text-3xl">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="num mt-6 text-sm text-violet-soft">+{xp} XP</p>
+        <StatStrip
+          className="mt-8"
+          size="lg"
+          stats={[
+            { label: "Correct", value: `${correct}/${results.length}` },
+            { label: "Accuracy", value: `${Math.round(accuracy * 100)}%` },
+            { label: "Average time", value: avg ? `${(avg / 1000).toFixed(1)} s` : "–" },
+            { label: "Best streak", value: bestStreak },
+          ]}
+        />
+        {xp > 0 && <p className="num mt-6 text-sm text-violet-soft">+{xp} XP</p>}
       </motion.div>
 
       {missed.length > 0 && (
