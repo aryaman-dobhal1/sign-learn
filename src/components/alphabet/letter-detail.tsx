@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Box, Camera, Minus, PenLine, Plus, RotateCcw, Target } from "lucide-react";
+import { ArrowLeft, ArrowRight, Box, Camera, Minus, Pause, PenLine, Play, Plus, RotateCcw, Target } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { HandFigure } from "@/components/hand-visualization/hand-figure";
+import type { DemoMotion, DemoPhase } from "@/components/hand-visualization/demo";
 import { HandScene, type HandSceneHandle } from "@/components/hand-visualization/hand-scene";
 import { useReferences } from "@/components/hand-visualization/references";
 import { ButtonLink, IconButton } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { isLearned, letterStats, needsWork } from "@/features/learning-analytics
 import { SIGNS, signInfo, signSlug } from "@/features/model-inference/labels";
 import { useMetrics } from "@/features/model-inference/metrics";
 import { useHistory } from "@/hooks/use-history";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { cn } from "@/lib/cn";
 
 const FINGERS = ["Thumb", "Index", "Middle", "Ring", "Little"];
@@ -27,6 +29,12 @@ export function LetterDetail({ id }: { id: string }) {
   const [plain, setPlain] = useState(false);
   const [labels, setLabels] = useState(false);
   const [finger, setFinger] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(true);
+  const [phase, setPhase] = useState<DemoPhase | null>(null);
+  const reduced = useReducedMotion();
+  const motion: DemoMotion | null = id === "J" || id === "Z" ? id : null;
+  const steps = ["Start with an open hand", "Form the shape", motion ? `Trace the ${motion}` : "Hold it still"];
+  const step = phase === "form" ? 1 : phase === "hold" || phase === "trace" ? 2 : phase ? 0 : -1;
 
   const ref = refs?.references[id];
   const i = SIGNS.findIndex((s) => s.id === id);
@@ -90,7 +98,36 @@ export function LetterDetail({ id }: { id: string }) {
           <div className="aspect-square w-full sm:aspect-[4/3]">
             {error && <p className="grid h-full place-items-center px-8 text-center text-muted">{error} Reload the page to try again.</p>}
             {view === "3d" ? (
-              <HandScene ref={scene} pose={ref?.world ?? null} interactive speed={speed} plain={plain} className="h-full w-full cursor-grab active:cursor-grabbing" label={`3D hand shape for ${info.name}. Drag to rotate.`} />
+              <div className="relative h-full w-full">
+                <HandScene
+                  ref={scene}
+                  pose={ref?.world ?? null}
+                  interactive
+                  speed={speed}
+                  plain={plain}
+                  demo={playing}
+                  motion={motion}
+                  onPhase={setPhase}
+                  className="h-full w-full cursor-grab active:cursor-grabbing"
+                  label={`3D hand forming ${info.name}${motion ? ` and tracing its movement` : ""}. Drag to rotate.`}
+                />
+                {playing && !reduced && step >= 0 && (
+                  <ol aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-3 flex flex-wrap justify-center gap-1.5 px-4">
+                    {steps.map((label, n) => (
+                      <li
+                        key={label}
+                        className={cn(
+                          "rounded-full border px-3 py-1 text-xs backdrop-blur transition-colors duration-300",
+                          n === step ? "border-cyan/60 bg-cyan/15 text-ice" : "border-line bg-ink-0/60 text-faint",
+                        )}
+                      >
+                        <span className="num mr-1.5 opacity-70">{n + 1}</span>
+                        {label}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
             ) : (
               <div className="grid h-full place-items-center p-6 pt-20">
                 <HandFigure pose={ref?.image ?? null} labels={labels} finger={finger} className="h-full max-h-[520px] w-full" title={`Diagram of the ${info.name} hand shape`} />
@@ -102,6 +139,11 @@ export function LetterDetail({ id }: { id: string }) {
             {view === "3d" ? (
               <>
                 <div className="flex gap-1.5">
+                  {!reduced && (
+                    <IconButton label={playing ? "Pause the demonstration" : "Play the demonstration"} aria-pressed={playing} onClick={() => setPlaying(!playing)}>
+                      {playing ? <Pause size={16} /> : <Play size={16} />}
+                    </IconButton>
+                  )}
                   <IconButton label="Zoom out" onClick={() => scene.current?.zoom(0.85)}>
                     <Minus size={16} />
                   </IconButton>
@@ -140,7 +182,12 @@ export function LetterDetail({ id }: { id: string }) {
               </>
             )}
           </div>
-          {ref && <p className="px-5 pb-4 text-xs text-faint">Landmarks from the training photo closest to the average {info.name} ({ref.file.split("/").pop()}). Drag to rotate, scroll to zoom.</p>}
+          {view === "3d" && motion && (
+            <p className="px-5 pb-2 text-xs text-amber">
+              The trail shows the movement as someone facing you would see it, so the {motion} {motion === "Z" ? "looks reversed" : "hooks to the right"}. The movement is drawn for teaching; recognition only checks the still hand shape.
+            </p>
+          )}
+          {ref && <p className="px-5 pb-4 text-xs text-faint">Landmarks from the training photo closest to the average {info.name} ({ref.file.split("/").pop()}). {view === "3d" && !reduced ? " The hand opens and closes to show how the shape is formed; pause to inspect the final shape." : ""} Drag to rotate, scroll to zoom.</p>}
         </section>
 
         <div className="flex flex-col gap-4">
